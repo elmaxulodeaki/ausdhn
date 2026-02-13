@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Juego de Nubes</title>
+<style>
+  body {
+    margin: 0;
+    background: skyblue;
+    overflow: hidden;
+  }
+  canvas {
+    display: block;
+    margin: auto;
+    background: #87CEEB;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="game" width="400" height="600"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+let gravity = 0.35;
+
+let player = {
+  x: 200,
+  y: 480,
+  w: 30,
+  h: 30,
+  vy: 0
+};
+
+let platforms = [];
+let score = 0;
+let movePlatforms = false;
+
+// Crear plataformas bien colocadas
+for (let i = 0; i < 8; i++) {
+  platforms.push({
+    x: Math.random() * 300 + 20,
+    y: 600 - i * 75,
+    w: 80,
+    h: 12,
+    dx: Math.random() > 0.5 ? 1 : -1
+  });
+}
+
+// Poner al jugador SOBRE la primera plataforma
+player.x = platforms[0].x + platforms[0].w / 2 - player.w / 2;
+player.y = platforms[0].y - player.h;
+player.vy = -10;
+
+let keys = {};
+document.addEventListener("keydown", e => keys[e.key] = true);
+document.addEventListener("keyup", e => keys[e.key] = false);
+
+function update() {
+  // Movimiento lateral
+  if (keys["ArrowLeft"]) player.x -= 4;
+  if (keys["ArrowRight"]) player.x += 4;
+
+  if (player.x < -player.w) player.x = 400;
+  if (player.x > 400) player.x = -player.w;
+
+  player.vy += gravity;
+  player.y += player.vy;
+
+  // Colisiones más justas
+  platforms.forEach(p => {
+    if (
+      player.vy > 0 &&
+      player.x + player.w > p.x + 5 &&
+      player.x < p.x + p.w - 5 &&
+      player.y + player.h >= p.y &&
+      player.y + player.h <= p.y + p.h + 10
+    ) {
+      player.vy = -11;
+    }
+  });
+
+  // Scroll infinito
+  if (player.y < 250) {
+    let diff = 250 - player.y;
+    player.y = 250;
+    platforms.forEach(p => {
+      p.y += diff;
+      if (p.y > 600) {
+        p.y = 0;
+        p.x = Math.random() * 300 + 20;
+        score++;
+      }
+    });
+  }
+
+  // Nubes que se mueven
+  if (score >= 80) movePlatforms = true;
+
+  if (movePlatforms) {
+    platforms.forEach(p => {
+      p.x += p.dx;
+      if (p.x <= 0 || p.x + p.w >= 400) p.dx *= -1;
+    });
+  }
+
+  // Game Over
+  if (player.y > 620) {
+    alert("Game Over\nPuntaje: " + score);
+    location.reload();
+  }
+}
+
+function drawPlayer() {
+  // Cuerpo
+  ctx.fillStyle = "red";
+  ctx.fillRect(player.x, player.y, player.w, player.h);
+
+  // Ojos 😳
+  ctx.fillStyle = "white";
+  ctx.fillRect(player.x + 6, player.y + 7, 6, 6);
+  ctx.fillRect(player.x + 18, player.y + 7, 6, 6);
+
+  ctx.fillStyle = "black";
+  ctx.fillRect(player.x + 8, player.y + 9, 2, 2);
+  ctx.fillRect(player.x + 20, player.y + 9, 2, 2);
+}
+
+function draw() {
+  ctx.clearRect(0, 0, 400, 600);
+
+  // Plataformas
+  ctx.fillStyle = "white";
+  platforms.forEach(p => {
+    ctx.fillRect(p.x, p.y, p.w, p.h);
+  });
+
+  drawPlayer();
+
+  ctx.fillStyle = "black";
+  ctx.font = "16px Arial";
+  ctx.fillText("Score: " + score, 10, 20);
+}
+
+function loop() {
+  update();
+  draw();
+  requestAnimationFrame(loop);
+}
+
+loop();
+</script>
+
+</body>
+</html>
